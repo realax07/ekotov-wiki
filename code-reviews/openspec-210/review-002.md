@@ -2,7 +2,7 @@
 
 Задачи: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8
 
-Reviewer-Delegation: sa-1-ea834511 (скрипт 1:1 заголовки/GIVEN/WHEN) + ПМ (выборочная сверка)
+Reviewer-Delegation: deleg_97ce207b (sa-1-ea834511, скрипт 1:1) + ПМ
 
 ## Вердикт: approve
 

@@ -2,7 +2,7 @@
 
 Задачи: 3.1, 3.2, 3.3
 
-Reviewer-Delegation: sa-0-60b74f91 + ПМ (выборочная сверка)
+Reviewer-Delegation: deleg_97ce207b (sa-0-60b74f91) + ПМ
 
 ## Вердикт: approve
 

@@ -2,7 +2,7 @@
 
 Задачи: 1.1, 1.2, 1.3
 
-Reviewer-Delegation: sa-0-60b74f91 (wd-forge-агент, скелет) + ПМ (проверка)
+Reviewer-Delegation: deleg_97ce207b (sa-0-60b74f91, скелет) + ПМ
 
 ## Вердикт: approve
 
