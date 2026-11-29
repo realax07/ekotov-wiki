@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Wiki — ekotov-wiki</title>
+  <!-- V3 «Сегменты»: список статей + режим чтения. Поиск, категории чипами, статья той же страницей ниже. -->
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="base.css">
+  <style>
+    body { min-height: 100vh; }
+
+    .appbar { position: sticky; top: 0; z-index: 20; background: var(--color-bg);
+      border-bottom: 1px solid var(--color-border); padding: var(--space-2) var(--space-3) var(--space-2); }
+    .appbar-row { display: flex; align-items: center; gap: var(--space-2); }
+    .brand { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px;
+      font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg);
+      color: var(--color-text); text-decoration: none; }
+    .brand svg { width: 22px; height: 22px; color: var(--color-accent); flex: none; }
+    .theme-btn { display: inline-flex; align-items: center; justify-content: center;
+      min-width: 44px; min-height: 44px; margin-left: auto; background: none; border: 0;
+      border-radius: var(--radius-sm); color: var(--color-muted); cursor: pointer; }
+    .theme-btn:hover { color: var(--color-text); }
+    .theme-btn svg { width: 20px; height: 20px; }
+
+    .seg { display: flex; gap: 4px; margin-top: var(--space-1); padding: 4px;
+      background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+    .seg-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center;
+      min-height: 40px; padding: 0 var(--space-2); border: 0; border-radius: 8px;
+      background: none; font-family: var(--font-ui); font-weight: 500; font-size: var(--text-sm);
+      color: var(--color-muted); text-decoration: none; cursor: pointer;
+      transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+    .seg-btn:hover { color: var(--color-text); }
+    .seg-btn[aria-current="page"] { background: var(--color-accent); color: var(--color-on-accent); font-weight: 600; }
+
+    .wrap { padding: var(--space-3) var(--space-3) var(--space-6); display: grid; gap: var(--space-4); }
+
+    .field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .search { position: relative; display: flex; align-items: center; }
+    .search svg { position: absolute; left: var(--space-3); width: 18px; height: 18px; color: var(--color-muted); pointer-events: none; }
+    .input { min-height: 48px; width: 100%; padding: 0 var(--space-3) 0 44px;
+      border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+      background: var(--color-surface); color: var(--color-text); font-size: var(--text-md); }
+    .input:focus-visible { border-color: var(--color-accent); }
+
+    .cats { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: none; }
+    .cats::-webkit-scrollbar { display: none; }
+    .cat { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--space-3);
+      border-radius: var(--radius-pill); border: 1px solid var(--color-border); background: var(--color-surface);
+      font-family: var(--font-ui); font-size: var(--text-sm); font-weight: 500; color: var(--color-muted);
+      cursor: pointer; }
+    .cat[aria-pressed="true"] { background: var(--color-accent); color: var(--color-on-accent);
+      border-color: transparent; font-weight: 600; }
+
+    .list { display: grid; gap: var(--space-2); }
+    .arow { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-3); min-height: 64px;
+      background: var(--color-raised); border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+      text-decoration: none; transition: transform var(--dur) var(--ease); }
+    a.arow:hover { transform: translateY(-1px); }
+    a.arow:hover .arow-title { color: var(--color-accent); }
+    .arow-title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--text-md);
+      line-height: 1.35; color: var(--color-text); }
+    .arow-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2);
+      font-family: var(--font-ui); font-size: var(--text-sm); color: var(--color-muted); }
+    .chip { display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--space-2);
+      border-radius: var(--radius-pill); font-family: var(--font-ui); font-size: var(--text-xs); font-weight: 500;
+      color: var(--color-muted); border: 1px solid var(--color-border); }
+    .arow-date { font-variant-numeric: tabular-nums; }
+
+    .divider { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-2) 0 0; }
+    .divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid var(--color-border); }
+    .divider span { font-family: var(--font-display); font-size: var(--text-md); color: var(--color-muted); }
+
+    /* Чтение */
+    .article { display: grid; gap: var(--space-3); background: var(--color-surface);
+      border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-4); }
+    .article > h2 { font-size: var(--text-xl); }
+    .article-meta { font-family: var(--font-ui); font-size: var(--text-sm); color: var(--color-muted); }
+    .prose { display: grid; gap: var(--space-3); }
+    .prose h3 { font-size: var(--text-lg); }
+    .prose p { margin: 0; }
+    .prose ul { margin: 0; padding-left: var(--space-4); }
+    .prose li { margin-bottom: var(--space-1); }
+    .prose code { font-family: var(--font-mono); font-size: var(--text-sm); background: var(--color-raised);
+      border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 0 var(--space-1); }
+    .code { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+      background: var(--color-raised); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+    .code code { border: 0; background: none; padding: 0; overflow-x: auto; white-space: nowrap; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+      min-height: 44px; min-width: 44px; margin-left: auto; padding: 0 var(--space-3); border: 0;
+      border-radius: var(--radius-sm); background: none; font-family: var(--font-ui); font-size: var(--text-sm);
+      font-weight: 600; color: var(--color-text); cursor: pointer; }
+    .btn:hover { color: var(--color-accent); }
+  </style>
+</head>
+<body>
+  <header class="appbar">
+    <div class="appbar-row">
+      <a class="brand" href="board.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/>
+        </svg>
+        ekotov-wiki
+      </a>
+      <button class="theme-btn" type="button" aria-label="Переключить тему" aria-pressed="false" onclick="toggleTheme()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+        </svg>
+      </button>
+    </div>
+    <nav class="seg" aria-label="Разделы">
+      <a class="seg-btn" href="board.html">Доска</a>
+      <a class="seg-btn" href="wiki.html" aria-current="page">Wiki</a>
+      <a class="seg-btn" href="gallery.html">Гал</a>
+      <a class="seg-btn" href="video.html">Видео</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <h1 class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Wiki</h1>
+
+    <div class="field">
+      <label for="q">Поиск по статьям</label>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+        </svg>
+        <input class="input" id="q" type="search" placeholder="Поиск по статьям">
+      </div>
+    </div>
+
+    <div class="cats" role="group" aria-label="Категории">
+      <button class="cat" type="button" aria-pressed="false">Все</button>
+      <button class="cat" type="button" aria-pressed="true">Инфраструктура</button>
+      <button class="cat" type="button" aria-pressed="false">Процессы</button>
+      <button class="cat" type="button" aria-pressed="false">Заметки</button>
+    </div>
+
+    <div class="list">
+      <a class="arow" href="#read">
+        <h2 class="arow-title">Вёрстка канбана</h2>
+        <div class="arow-meta"><span class="arow-date">18.11.2026 · правка 3</span><span class="chip">fe</span></div>
+      </a>
+      <a class="arow" href="#read">
+        <h2 class="arow-title">Миграция БД</h2>
+        <div class="arow-meta"><span class="arow-date">14.11.2026</span><span class="chip">postgres</span></div>
+      </a>
+      <a class="arow" href="#read">
+        <h2 class="arow-title">Docker-сокеты и безопасность</h2>
+        <div class="arow-meta"><span class="arow-date">09.11.2026</span><span class="chip">security</span></div>
+      </a>
+      <a class="arow" href="#read">
+        <h2 class="arow-title">Настройка REALITY</h2>
+        <div class="arow-meta"><span class="arow-date">02.11.2026</span><span class="chip">vpn</span></div>
+      </a>
+    </div>
+
+    <div class="divider" role="separator" aria-label="Чтение"><span>Чтение</span></div>
+
+    <article class="article" id="read" aria-labelledby="art-h">
+      <h2 id="art-h">Вёрстка канбана</h2>
+      <p class="article-meta">А. Ekotov · обновлено 18.11.2026 · чтение 4 мин</p>
+      <div class="prose">
+        <h3>Сетка колонок</h3>
+        <p>Каждая колонка — <code>minmax(0, 1fr)</code>: без <code>min-width: 0</code> длинные заголовки
+          карточек распирают грид и ломают перетаскивание.</p>
+        <div class="code">
+          <code>grid-template-columns: repeat(3, minmax(0, 1fr));</code>
+          <button class="btn" type="button">Копировать</button>
+        </div>
+        <h3>Перетаскивание</h3>
+        <ul>
+          <li>нативный DnD: <code>dragstart</code>, колонка слушает <code>dragover</code>;</li>
+          <li>на тач-устройствах — эмуляция pointer-событиями;</li>
+          <li>цель во время drag подсвечивается золотой левой границей.</li>
+        </ul>
+        <h3>Доступность</h3>
+        <p>Перемещение задачи дублируется кнопкой «Переместить» в карточке —
+          клавиатура и скринридер не зависят от drag.</p>
+      </div>
+    </article>
+  </main>
+
+  <script>
+    function toggleTheme() {
+      var r = document.documentElement;
+      var light = r.dataset.theme === "light";
+      if (light) { delete r.dataset.theme; } else { r.dataset.theme = "light"; }
+      var b = document.querySelector(".theme-btn");
+      b.setAttribute("aria-pressed", String(!light));
+    }
+  </script>
+</body>
+</html>

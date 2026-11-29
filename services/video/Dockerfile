@@ -43,28 +43,26 @@ RUN python -m pip install --no-cache-dir \
 #      `curl --retry 5 --retry-delay 10 --retry-all-errors -fSL`).
 # Fail fast сохранен: исчерпание ретраев или несовпадение checksum
 # ломают сборку, тихой подмены источника нет.
-# PRIMARY (с 2026-10-21): датированный иммутабельный релиз BtbN
-# autobuild-2026-10-19-13-06 (n8.1.3-18, работает в проде с p12-rich-1).
-# johnvansickle 7.0.2 (primary до 2026-10-21) ПОМЕНЯЛ содержимое тарбола
-# без смены URL — пин abda8d77 больше не совпадает; оставлен fallback.
-# FALLBACK (10.2026, CI-флейк Errno 104): johnvansickle.com недоступен из CI
-# надолго → вторым источником отдается статическая сборка BtbN/FFmpeg-Builds
-# (github, linux64-gpl; ffmpeg+ffprobe в bin/ топ-каталога — extract в
-# install_ffmpeg.py понимает обе раскладки). Fallback включается ТОЛЬКО если
-# первичный источник недоступен целиком (исчерпаны все ретраи); несовпадение
-# checksum fallback НЕ маскирует (fail fast). Пины fallback: n8.1-сборка
-# (7.0.2 у BtbN нет), sha256 снят с иммутабельного датированного релиза (пины latest
-# дрейфовали трижды за сутки — 6f8133b2 прожил часы; решение 2026-10-20:
-# датированный autobuild-релиз, ассеты которого НЕ перекатываются).
+# PRIMARY (с 2026-11-22, BUG-031): датированный релиз BtbN
+# autobuild-2026-11-29-12-41 (N-129398-gbfce5ca571). Предыдущий primary
+# autobuild-2026-10-19-13-06 УДАЛЕН апстримом (404, GitHub снес релиз
+# целиком — датированные ассеты не гарантированно иммутабельны).
+# FALLBACK (с 2026-11-22, BUG-031): latest-ассет BtbN/FFmpeg-Builds
+# (ffmpeg-n8.1-latest-linux64-gpl-8.1). Прежний fallback johnvansickle
+# 7.0.2 тоже удален (404) — больше не используется. Включается ТОЛЬКО
+# если первичный источник недоступен целиком (исчерпаны все ретраи);
+# несовпадение checksum fallback НЕ маскирует (fail fast). Пины latest
+# дрейфуют — осознанный компромисс: URL живой всегда, sha256 фиксирует
+# содержимое на момент смены пинов (снимается вручную при обновлении).
 # Пины: URL+sha256 в RUNBOOK и здесь меняются ТОЛЬКО сознательной сменой
 # релиза (новый sha снимается с файла вручную).
 COPY services/video/install_ffmpeg.py /tmp/install_ffmpeg.py
 RUN set -eux; \
-    FFMPEG_VERSION="7.0.2"; \
-    FFMPEG_SHA256="cc546852e535193e6d30a1f18cb90daa84e8ff320ceac6c6f5b514a1fba67079"; \
-    FFMPEG_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-10-19-13-06/ffmpeg-n8.1.3-18-g46d899d7a0-linux64-gpl-8.1.tar.xz"; \
-    FFMPEG_FALLBACK_SHA256="abda8d77ce8309141f83ab8edf0596834087c52467f6badf376a6a2a4c87cf67"; \
-    FFMPEG_FALLBACK_URL="https://johnvansickle.com/ffmpeg/releases/ffmpeg-7.0.2-amd64-static.tar.xz"; \
+    FFMPEG_VERSION="N-129398-gbfce5ca571"; \
+    FFMPEG_SHA256="ed58617430646c4f848b285bb97c2b9f2813367c7a62eb98ce0d620e8d0bddc3"; \
+    FFMPEG_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-29-12-41/ffmpeg-N-129398-gbfce5ca571-linux64-gpl.tar.xz"; \
+    FFMPEG_FALLBACK_SHA256="84b4e388ef5a5279df8a3bfc9c28e10e9474869b543b19ba301d24e1c9df9644"; \
+    FFMPEG_FALLBACK_URL="https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz"; \
     attempt=1; max_attempts=5; \
     until python /tmp/install_ffmpeg.py "$FFMPEG_URL" "$FFMPEG_SHA256" "$FFMPEG_VERSION" "$FFMPEG_FALLBACK_URL" "$FFMPEG_FALLBACK_SHA256"; do \
         if [ "$attempt" -ge "$max_attempts" ]; then \
