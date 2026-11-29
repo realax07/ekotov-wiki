@@ -23,9 +23,19 @@
 - [x] 3.2 Тексты требований в дельтах <500 символов
 - [x] 3.3 `openspec validate --all --strict`: change/openspec-210 проходит;
       ошибки только на чужих спеках (чинит второй агент)
+- [x] 3.4 services: 6 требований с сценариями «Когда/то» → WHEN/THEN в дельту
+      (тот же класс, что deploy) — иначе мастер services валит strict после архивации
 
-## 4. Вне скоупа этого пакета
+## 4. Волна 2 (второй агент)
 
-- [ ] 4.1 Дельты form-f1 / redesign-ui-a и спеки regression, search, services,
+- [x] 4.1 Дельты form-f1 / redesign-ui-a и спеки regression, search, services,
       settings, suggestions, tasks, wiki — второй агент
-- [ ] 4.2 CI-пин openspec@2.1.0 в .github/workflows/flow.yml — волна 2
+- [x] 4.2 CI-пин openspec@2.1.0 в .github/workflows/flow.yml — волна 2
+
+## 5. Применение дельт к мастерам
+
+- [x] 5.1 Дельты применены к мастер-спекам в этом PR (`openspec archive` +
+      возврат пакета на активный путь): под пином 2.1.0 мастера без дельт
+      валят Validate specs, а активный пакет обязателен воротами change-маркера.
+      Пакет остается активным — архивация (пост-мерж) переприменит дельты
+      как no-op. `openspec validate --all --strict` (2.1.0) = 28/28 passed
