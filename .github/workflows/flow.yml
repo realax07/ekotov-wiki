@@ -54,7 +54,7 @@ jobs:
           node-version: 22
 
       - name: Install OpenSpec CLI
-        run: npm install -g @fission-ai/openspec@1.14.0  # пин: @latest (>=1.15) поднял WARNING >500 chars до фейла strict
+        run: npm install -g @fission-ai/openspec@2.1.0  # пин: фабрика ai-factory 9dbfd67; >500 chars = фейл strict (миграция openspec-210)
 
       - name: Validate specs (strict)
         run: openspec validate --all --strict
