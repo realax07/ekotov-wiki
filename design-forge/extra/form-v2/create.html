@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Новая задача — Трекер задач ekotov-wiki</title>
+  <!-- V2 «Секции»: форма из двух секций с заголовками-разделителями.
+       Основное: название со счётчиком и описание в 4 строки. Детали: компактная сетка 2 колонки
+       (приоритет — радио-пилюли | категория; исполнитель | срок-календарь; теги-комбобокс;
+       фастлайн — чекбокс-карточка с золотой рамкой и подписью гейта).
+       Ошибки: суммарная плашка сверху с якорями к полям + инлайн у поля.
+       Десктоп — модалка 720px; мобильный — fullscreen bottom-sheet с липким футером.
+       Все детали — теми же классами, что в a/kit.html. Только var(--*) из tokens.css. -->
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="base.css">
+  <style>
+    /* Сцена: приглушённая доска за модалкой */
+    .scene-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4);
+      border-bottom: 1px solid var(--color-border); }
+    .brand { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px;
+      font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg);
+      color: var(--color-text); text-decoration: none; }
+    .scene-tab { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-3);
+      background: none; border: 0; border-bottom: 2px solid transparent;
+      font-family: var(--font-ui); font-weight: 500; font-size: var(--text-md);
+      color: var(--color-muted); text-decoration: none; cursor: pointer; }
+    .scene-tab:hover { color: var(--color-text); }
+    .scene-bar-right { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-3); }
+    .state-seg { display: inline-flex; gap: var(--space-1); }
+    .state-btn { display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--space-3);
+      background: none; border: 1px solid var(--color-border); border-radius: var(--radius-pill);
+      font-family: var(--font-ui); font-size: var(--text-sm); font-weight: 500;
+      color: var(--color-muted); cursor: pointer; transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+    .state-btn:hover { color: var(--color-text); }
+    .state-btn[aria-pressed="true"] { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
+    .theme-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
+      background: none; border: 0; border-radius: var(--radius-sm); color: var(--color-muted); cursor: pointer; }
+    .theme-btn:hover { color: var(--color-text); }
+    .theme-btn svg { width: 20px; height: 20px; }
+    .board-ghost { min-height: 520px; padding: var(--space-4); display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); opacity: .45; }
+    .ghost-col { background: var(--color-surface); border: 1px solid var(--color-border);
+      border-radius: var(--radius-md); padding: var(--space-3); display: grid; gap: var(--space-3); align-content: start; }
+    .ghost-col h2 { font-family: var(--font-ui); font-weight: 600; font-size: var(--text-sm);
+      letter-spacing: .06em; text-transform: uppercase; color: var(--color-muted); margin: 0; }
+    .ghost-card { background: var(--color-raised); border: 1px solid var(--color-border); border-left-width: 3px;
+      border-radius: var(--radius-md); padding: var(--space-3);
+      font-family: var(--font-display); font-weight: 700; font-size: var(--text-sm); color: var(--color-muted); }
+    .ghost-hi { border-left-color: var(--color-accent-2); }
+    .ghost-mid { border-left-color: var(--color-warning); }
+    .ghost-lo { border-left-color: var(--color-border); }
+
+    /* Оверлей и модалка */
+    .overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center;
+      padding: var(--space-5) var(--space-4);
+      background: color-mix(in srgb, var(--color-bg) 62%, transparent); }
+    .modal { width: min(720px, 100%); max-height: min(880px, calc(100vh - 2 * var(--space-5)));
+      display: flex; flex-direction: column; overflow: hidden;
+      background: var(--color-surface); border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg); box-shadow: var(--shadow-2); }
+    .sheet-handle { display: none; width: 44px; height: 4px; border-radius: var(--radius-pill);
+      background: var(--color-border); margin: var(--space-2) auto 0; flex: none; }
+    .modal-head { display: flex; align-items: flex-start; gap: var(--space-3);
+      padding: var(--space-4) var(--space-5) var(--space-3); border-bottom: 1px solid var(--color-border); }
+    .modal-head h1 { font-size: var(--text-xl); }
+    .modal-sub { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--color-muted); }
+    .modal-body { overflow-y: auto; padding: var(--space-4) var(--space-5) var(--space-5);
+      display: grid; gap: var(--space-5);
+      scrollbar-width: thin; scrollbar-color: var(--color-border) transparent; }
+    .modal-body::-webkit-scrollbar { width: 8px; }
+    .modal-body::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: var(--radius-pill); }
+    .modal-body::-webkit-scrollbar-track { background: transparent; }
+
+    /* Секции с заголовками-разделителями */
+    .fsec { display: grid; gap: var(--space-3); }
+    .fsec-title { display: flex; align-items: center; gap: var(--space-3);
+      font-size: var(--text-lg); }
+    .fsec-num { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 600;
+      color: var(--color-link); }
+    .fsec-title::after { content: ""; flex: 1; height: 1px; background: var(--color-border); }
+
+    /* Поля — классы кита */
+    .field { display: grid; gap: var(--space-1, 4px); font-family: var(--font-ui); }
+    .field label, .field legend, .field .label { font-size: var(--text-sm); font-weight: 600; padding: 0; }
+    .field .hint { font-size: var(--text-sm); color: var(--color-muted); }
+    .field > label { display: flex; align-items: baseline; gap: var(--space-2); }
+    .counter { margin-left: auto; font-family: var(--font-mono); font-size: var(--text-xs);
+      font-weight: 400; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+    .input { min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm); background: var(--color-raised); color: var(--color-text); width: 100%; }
+    .input:focus-visible { border-color: var(--color-accent); }
+    textarea.input { padding: var(--space-2) var(--space-3); resize: vertical; }
+
+    /* Детали: компактная сетка 2 колонки */
+    .details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-4) var(--space-4); }
+    .field-wide { grid-column: 1 / -1; }
+    fieldset.field { border: 0; margin: 0; }
+
+    /* Приоритет — select-пилюли (радиогруппа) */
+    .pills { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .pill { position: relative; display: inline-flex; align-items: center; min-height: 44px;
+      padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill);
+      background: var(--color-raised); font-size: var(--text-sm); font-weight: 500; color: var(--color-muted);
+      cursor: pointer; transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
+    .pill:hover { color: var(--color-text); }
+    .pill input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+    .pill:has(input:checked) { border-color: var(--color-accent); color: var(--color-text); font-weight: 600;
+      background: color-mix(in srgb, var(--color-accent) 16%, var(--color-raised)); }
+    .pill:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+    /* Теги — комбобокс: чипы + ввод с подсказками */
+    .tags-box { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 44px;
+      padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+      border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-raised); }
+    .tags-box:focus-within { border-color: var(--color-accent); }
+    .tag-chip { display: inline-flex; align-items: center; gap: 0; min-height: 28px; padding: 0 var(--space-1) 0 var(--space-2);
+      border-radius: var(--radius-pill); border: 1px solid var(--color-border); background: var(--color-surface);
+      font-size: var(--text-xs); font-weight: 500; color: var(--color-muted); }
+    .tag-x { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+      border: 0; border-radius: 50%; background: none; color: var(--color-muted); cursor: pointer; padding: 0; }
+    .tag-x:hover { color: var(--color-text); }
+    .tag-x svg { width: 14px; height: 14px; }
+    .tags-input { flex: 1; min-width: 130px; min-height: 32px; border: 0; background: none;
+      padding: var(--space-1) 0; color: var(--color-text); }
+    .tags-input:focus-visible { outline: none; }
+    .tags-hint { font-size: var(--text-sm); color: var(--color-muted); }
+
+    /* Фастлайн — чекбокс-карточка с золотой рамкой при включении */
+    .fast-card { position: relative; display: flex; align-items: flex-start; gap: var(--space-3);
+      min-height: 44px; padding: var(--space-3) var(--space-4);
+      background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md);
+      cursor: pointer; transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+    .fast-card input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--color-accent); }
+    .fast-copy { display: grid; gap: var(--space-1); min-width: 0; }
+    .fast-title { font-family: var(--font-ui); font-weight: 600; font-size: var(--text-md); color: var(--color-text); }
+    .fast-gate { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+    .fast-card:has(input:checked) { border-color: var(--color-accent);
+      background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
+      box-shadow: inset 0 0 0 1px var(--color-accent); }
+    .fast-card:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+    /* Суммарная плашка ошибок: якоря к полям */
+    .form-error { display: none; gap: var(--space-1); padding: var(--space-3);
+      border: 1px solid var(--color-danger); border-radius: var(--radius-md);
+      background: var(--color-danger-soft); font-family: var(--font-ui); }
+    .form-error strong { font-size: var(--text-md); color: var(--color-text); }
+    .form-error .hint { color: var(--color-text); }
+    .form-error a { color: var(--color-danger); font-weight: 600; text-underline-offset: 3px; min-height: 24px; }
+    body[data-state="error"] .form-error { display: grid; }
+
+    /* Инлайн-ошибка у названия */
+    .hint-error { display: none; color: var(--color-danger); }
+    body[data-state="error"] #fw-title .input { border-color: var(--color-danger); }
+    body[data-state="error"] #fw-title .hint-error { display: block; }
+    body[data-state="error"] #fw-title > label { color: var(--color-danger); }
+
+    /* Футер модалки: Отмена / Сохранить */
+    .modal-foot { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-3);
+      padding: var(--space-3) var(--space-5); border-top: 1px solid var(--color-border); background: var(--color-surface); }
+
+    /* Кнопки — из кита */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+      min-height: 44px; min-width: 44px; padding: 0 var(--space-4); border-radius: var(--radius-sm);
+      border: 1px solid transparent; font-family: var(--font-ui); font-size: var(--text-md); font-weight: 600;
+      text-decoration: none; cursor: pointer;
+      transition: transform var(--dur) var(--ease), background-color var(--dur) var(--ease); }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--color-accent); color: var(--color-on-accent); }
+    .btn-secondary { background: transparent; color: var(--color-text); border-color: var(--color-accent-2); }
+
+    /* Мобильный: fullscreen bottom-sheet, секции стеком, футер липкий */
+    @media (max-width: 760px) {
+      .board-ghost { grid-template-columns: 1fr; }
+      .scene-bar .state-seg { display: none; }
+      .overlay { padding: 0; place-items: end; }
+      .modal { width: 100%; height: 100dvh; max-height: 100dvh;
+        border-left: 0; border-right: 0; border-bottom: 0;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+      .sheet-handle { display: block; }
+      .modal-head { padding: var(--space-2) var(--space-3) var(--space-3); }
+      .modal-body { padding: var(--space-4) var(--space-3) var(--space-5); }
+      .details-grid { grid-template-columns: 1fr; gap: var(--space-4); }
+      .tag-x { width: 44px; height: 44px; }
+      .tag-chip { min-height: 44px; padding-right: var(--space-1); }
+      .modal-foot { position: sticky; bottom: 0;
+        padding: var(--space-3) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom)); }
+      .modal-foot .btn { flex: 1; }
+    }
+  </style>
+</head>
+<body data-state="ok">
+  <header class="scene-bar">
+    <a class="brand" href="../../a/board.html">ekotov-wiki</a>
+    <a class="scene-tab" href="../../a/board.html">Доска</a>
+    <div class="scene-bar-right">
+      <div class="state-seg" role="group" aria-label="Состояние формы">
+        <button class="state-btn" type="button" data-set="ok" aria-pressed="true">Чистая форма</button>
+        <button class="state-btn" type="button" data-set="error" aria-pressed="false">С ошибкой</button>
+      </div>
+      <button class="theme-btn" type="button" id="theme-toggle" aria-label="Переключить тему">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="board-ghost" aria-hidden="true">
+    <div class="ghost-col"><h2>Ожидает</h2>
+      <div class="ghost-card ghost-hi">BUG-031: комментарии не сохраняются при перетаскивании</div>
+      <div class="ghost-card ghost-mid">Добавить фильтр по тегам</div>
+    </div>
+    <div class="ghost-col"><h2>В работе</h2>
+      <div class="ghost-card ghost-hi">Переработать дизайн канбан-доски</div>
+    </div>
+    <div class="ghost-col"><h2>Готово</h2>
+      <div class="ghost-card ghost-lo">Вынести конфиг в .env</div>
+    </div>
+  </div>
+
+  <div class="overlay">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="form-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <header class="modal-head">
+        <div>
+          <h1 id="form-title">Новая задача</h1>
+          <p class="modal-sub">Задача появится в колонке «Ожидает»</p>
+        </div>
+        <a class="theme-btn" style="margin-left:auto" href="../../a/board.html" aria-label="Закрыть и вернуться на доску">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </a>
+      </header>
+
+      <form class="modal-body" id="task-form" action="../../a/board.html" method="get" novalidate>
+        <div class="form-error" id="task-form-error" role="alert" aria-labelledby="form-error-title">
+          <strong id="form-error-title">Форма не сохранена</strong>
+          <span class="hint">Исправьте ошибки и попробуйте снова:</span>
+          <a href="#task-title">Название задачи — заполните поле</a>
+        </div>
+
+        <section class="fsec" aria-labelledby="sec-main">
+          <h2 class="fsec-title" id="sec-main"><span class="fsec-num" aria-hidden="true">01</span>Основное</h2>
+
+          <div class="field" id="fw-title">
+            <label for="task-title">Название задачи <span class="counter" id="title-count">0/120</span></label>
+            <input class="input" id="task-title" name="task-title" type="text" maxlength="120"
+              placeholder="Например: Добавить фильтр по тегам" aria-describedby="title-hint-error">
+            <span class="hint hint-error" id="title-hint-error">Введите название — без него задачу не создать</span>
+          </div>
+
+          <div class="field">
+            <label for="task-description">Описание</label>
+            <textarea class="input" id="task-description" name="task-description" rows="4"
+              placeholder="Что сделать, критерии приёмки, ссылки на обсуждение"></textarea>
+          </div>
+        </section>
+
+        <section class="fsec" aria-labelledby="sec-details">
+          <h2 class="fsec-title" id="sec-details"><span class="fsec-num" aria-hidden="true">02</span>Детали</h2>
+
+          <div class="details-grid">
+            <fieldset class="field">
+              <legend>Приоритет</legend>
+              <div class="pills">
+                <label class="pill"><input type="radio" name="task-priority" value="low">Низкий</label>
+                <label class="pill"><input type="radio" name="task-priority" value="mid" checked>Средний</label>
+                <label class="pill"><input type="radio" name="task-priority" value="high">Высокий</label>
+              </div>
+            </fieldset>
+
+            <div class="field">
+              <label for="task-category">Категория</label>
+              <select class="input" id="task-category" name="task-category">
+                <option>Функция</option>
+                <option>Дизайн</option>
+                <option>Баг</option>
+                <option>Бэкенд</option>
+                <option>Инфраструктура</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="task-assigned">Исполнитель</label>
+              <select class="input" id="task-assigned" name="task-assigned">
+                <option>Не назначен</option>
+                <option>Екатерина Волкова</option>
+                <option>Игорь Савельев</option>
+                <option>Мария Ким</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="task-due">Срок</label>
+              <input class="input" id="task-due" name="task-due" type="date">
+            </div>
+
+            <div class="field field-wide">
+              <label for="task-tags">Теги</label>
+              <div class="tags-box">
+                <span class="tag-chip">канбан
+                  <button class="tag-x" type="button" aria-label="Убрать тег «канбан»">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                  </button>
+                </span>
+                <input class="tags-input" id="task-tags" name="task-tags" type="text" list="tag-suggestions"
+                  placeholder="Добавить тег…" aria-describedby="tags-hint">
+                <datalist id="tag-suggestions">
+                  <option value="канбан"></option>
+                  <option value="дизайн"></option>
+                  <option value="fe"></option>
+                  <option value="be"></option>
+                  <option value="wiki"></option>
+                  <option value="tls"></option>
+                </datalist>
+              </div>
+              <span class="hint tags-hint" id="tags-hint">Начните вводить — подскажу существующие теги</span>
+            </div>
+
+            <label class="fast-card field-wide" for="is_fast">
+              <input type="checkbox" id="is_fast" name="is_fast">
+              <span class="fast-copy">
+                <span class="fast-title">Фастлайн</span>
+                <span class="fast-gate">Гейт занят FST-01 до 25.11: задача войдёт на фастлайн сразу после его закрытия.</span>
+              </span>
+            </label>
+          </div>
+        </section>
+      </form>
+
+      <footer class="modal-foot">
+        <a class="btn btn-secondary" href="../../a/board.html">Отмена</a>
+        <button class="btn btn-primary" type="submit" form="task-form">Сохранить</button>
+      </footer>
+    </section>
+  </div>
+
+  <script>
+    var titleInput = document.getElementById('task-title');
+    var counter = document.getElementById('title-count');
+    function syncCounter() { counter.textContent = titleInput.value.length + '/120'; }
+    titleInput.addEventListener('input', syncCounter);
+    syncCounter();
+
+    document.querySelectorAll('.state-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.body.dataset.state = btn.dataset.set;
+        document.querySelectorAll('.state-btn').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+        if (btn.dataset.set === 'error') {
+          titleInput.setAttribute('aria-invalid', 'true');
+        } else {
+          titleInput.removeAttribute('aria-invalid');
+        }
+      });
+    });
+
+    document.getElementById('theme-toggle').addEventListener('click', function () {
+      var root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+    });
+  </script>
+</body>
+</html>
