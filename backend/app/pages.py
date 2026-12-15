@@ -66,7 +66,7 @@ templates = Jinja2Templates(directory=str(_TEMPLATES_DIR))
 # form-f1-m1 — форма F1 «Быстрый поток»: board.html (сегмент приоритета,
 # quick-чипы срока, счётчик, липкий футер), board.css (боксы полей,
 # bottom-sheet ≤760px), task-form.js (render-слой).
-templates.env.globals["static_v"] = "form-f1-m1"
+templates.env.globals["static_v"] = "bug032-m1"
 
 
 @router.get("/login")
