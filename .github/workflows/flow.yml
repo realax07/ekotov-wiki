@@ -8,7 +8,7 @@ on:
 jobs:
   # Ворота конвейера (J65.7): flow_check и pr_validate исполняются из
   # checkout'а фабрики на factory.lock-SHA. Проектные гейты (auth timing,
-  # codegraph I3) — те же копии из checkout'а фабрики.
+  # gate'ов фабрики. codegraph удален из фабрики (PR #258) — I3-шаг снят.
   flow:
     runs-on: ubuntu-latest
     steps:
@@ -74,8 +74,6 @@ jobs:
       - name: Auth timing gate
         run: python3 "$FACTORY_SCRIPTS/check_auth_timing.py" backend
 
-      - name: Codegraph gate (I3)
-        run: python3 "$FACTORY_SCRIPTS/codegraph.py" .
 
       # pm_bounds_check (J9/J10) НЕ в CI: гейт проверяет ПМ-коммиты против
       # реестра сессий (~/.hermes/state), которого в CI нет — консервативная

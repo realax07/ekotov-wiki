@@ -44,7 +44,8 @@ RUN python -m pip install --no-cache-dir \
 # Fail fast сохранен: исчерпание ретраев или несовпадение checksum
 # ломают сборку, тихой подмены источника нет.
 # PRIMARY (с 2026-11-22, BUG-031): датированный релиз BtbN
-# autobuild-2026-11-29-12-41 (N-129398-gbfce5ca571). Предыдущий primary
+# autobuild-2026-12-15-12-47 (N-129999-g28c10b376f). Предыдущий primary
+# autobuild-2026-11-29-12-41 (N-129398-gbfce5ca571) удален апстримом;
 # autobuild-2026-10-19-13-06 УДАЛЕН апстримом (404, GitHub снес релиз
 # целиком — датированные ассеты не гарантированно иммутабельны).
 # FALLBACK (с 2026-11-22, BUG-031): latest-ассет BtbN/FFmpeg-Builds
@@ -58,9 +59,9 @@ RUN python -m pip install --no-cache-dir \
 # релиза (новый sha снимается с файла вручную).
 COPY services/video/install_ffmpeg.py /tmp/install_ffmpeg.py
 RUN set -eux; \
-    FFMPEG_VERSION="N-129398-gbfce5ca571"; \
-    FFMPEG_SHA256="ed58617430646c4f848b285bb97c2b9f2813367c7a62eb98ce0d620e8d0bddc3"; \
-    FFMPEG_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-29-12-41/ffmpeg-N-129398-gbfce5ca571-linux64-gpl.tar.xz"; \
+    FFMPEG_VERSION="N-129999-g28c10b376f"; \
+    FFMPEG_SHA256="89000e43508399194da3fd15f9923a15b874ab9a52893138f6ef2d641a8473fa"; \
+    FFMPEG_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-15-12-47/ffmpeg-N-129999-g28c10b376f-linux64-gpl.tar.xz"; \
     FFMPEG_FALLBACK_SHA256="84b4e388ef5a5279df8a3bfc9c28e10e9474869b543b19ba301d24e1c9df9644"; \
     FFMPEG_FALLBACK_URL="https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz"; \
     attempt=1; max_attempts=5; \
