@@ -59,11 +59,11 @@ RUN python -m pip install --no-cache-dir \
 # релиза (новый sha снимается с файла вручную).
 COPY services/video/install_ffmpeg.py /tmp/install_ffmpeg.py
 RUN set -eux; \
-    FFMPEG_VERSION="N-129999-g28c10b376f"; \
-    FFMPEG_SHA256="89000e43508399194da3fd15f9923a15b874ab9a52893138f6ef2d641a8473fa"; \
-    FFMPEG_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-15-12-47/ffmpeg-N-129999-g28c10b376f-linux64-gpl.tar.xz"; \
-    FFMPEG_FALLBACK_SHA256="84b4e388ef5a5279df8a3bfc9c28e10e9474869b543b19ba301d24e1c9df9644"; \
-    FFMPEG_FALLBACK_URL="https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz"; \
+    FFMPEG_VERSION="N-131011-gd65878e7c9"; \
+    FFMPEG_SHA256="1e2be1a3e4a5dae4a049fc58914bb275df491eab330a476e0882d0a05a43e387"; \
+    FFMPEG_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-28-13-27/ffmpeg-N-131011-gd65878e7c9-linux64-gpl.tar.xz"; \
+    FFMPEG_FALLBACK_SHA256="36c52e9476011fc7488035ac39f7586d8214e2a33df3d25737075cad9927f339"; \
+    FFMPEG_FALLBACK_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-28-13-27/ffmpeg-n8.1.4-54-gc9f829d653-linux64-gpl-8.1.tar.xz"; \
     attempt=1; max_attempts=5; \
     until python /tmp/install_ffmpeg.py "$FFMPEG_URL" "$FFMPEG_SHA256" "$FFMPEG_VERSION" "$FFMPEG_FALLBACK_URL" "$FFMPEG_FALLBACK_SHA256"; do \
         if [ "$attempt" -ge "$max_attempts" ]; then \
